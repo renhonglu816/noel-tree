@@ -2,12 +2,12 @@ import {start} from './scene.js'
 import {prepare,receive,staticSite} from './share.js'
 import {gift,hasFaceDraft,commitFace} from './gift.js'
 import {ritual} from './ritual.js'
-import {tracker} from './hands.js'
+import {tracker,warmGestures} from './hands.js'
 import {createIcons,TreePine,Music2,CircleHelp,Maximize,Minimize,Pencil,ImagePlus,Video,VideoOff,Sparkles,Play,Pause} from 'lucide'
 const $=q=>document.querySelector(q), icons={TreePine,Music2,CircleHelp,Maximize,Minimize,Pencil,ImagePlus,Video,VideoOff,Sparkles,Play,Pause}
 const refresh=()=>createIcons({icons})
 refresh()
-const stage=$('#stage'),photos=$('#photos'),zoom=$('#zoom'),scene=start(stage,photos)
+const stage=$('#stage'),photos=$('#photos'),zoom=$('#zoom')
 function setButton(id,icon,title,text=''){
  const btn=$(id);btn.title=title;btn.ariaLabel=title
  btn.innerHTML='<i data-lucide="'+icon+'"></i>'+text;refresh()
@@ -23,14 +23,17 @@ function photo(i){
 }
 function populate(){
  photos.replaceChildren()
+ const ready=[]
  for(let i=0;i<Math.min(8,images.length||defaults.length);i++){
  const btn=document.createElement('button');btn.ariaLabel='查看照片 '+(i+1)
  const img=photo(i)
  btn.dataset.index=i;btn.append(img);btn.onclick=()=>show(+btn.dataset.index);photos.append(btn)
- img.decode().then(()=>{if(btn.isConnected)btn.dataset.ready='true'}).catch(()=>{})
+ ready.push(img.decode().then(()=>{if(btn.isConnected)btn.dataset.ready='true'}).catch(()=>{}))
  }
+ if(!images.length)Promise.all(ready).then(warmGestures)
 }
 populate()
+const scene=start(stage,photos)
 const frame=$('#zoom div')
 let progress=0,slot=-1,requested=-1,revision=0
 async function show(i){

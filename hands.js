@@ -6,17 +6,51 @@ export function classify(p,aspect=1){
  const count=extended.filter(Boolean).length
  return count>=3?'open':count===0?'fist':'wait'
 }
+const assetBase=import.meta.env?.BASE_URL??'/'
+const cacheName='noel-hand-assets-v1'
+const warming=new Map()
+let warmed=false,gestureRequested=false
+const assetCache=()=>globalThis.caches?.open(cacheName).catch(()=>null)
+async function compressedBytes(url){
+ const cache=await assetCache()
+ const stored=await cache?.match(url)
+ if(stored){
+  try{return await stored.arrayBuffer()}
+  catch{await cache.delete(url)}
+ }
+ const response=await fetch(url)
+ if(!response.ok)throw new Error('asset download failed: '+response.status)
+ const bytes=await response.arrayBuffer()
+ if(cache)await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/gzip'}})).catch(()=>{})
+ return bytes
+}
+export function warmGestures(){
+ if(warmed||gestureRequested||!globalThis.DecompressionStream||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType??''))return
+ warmed=true
+ const run=()=>{
+  if(gestureRequested)return
+  for(const url of [assetBase+'wasm/vision_wasm_internal.wasm.gz',assetBase+'hand.task.gz']){
+   const task=compressedBytes(url).catch(()=>{}).finally(()=>warming.delete(url))
+   warming.set(url,task)
+  }
+ }
+ const schedule=()=>globalThis.requestIdleCallback?requestIdleCallback(run,{timeout:2000}):setTimeout(run,800)
+ if(document.readyState==='complete')schedule()
+ else window.addEventListener('load',schedule,{once:true})
+}
 export function tracker(video,status,gesture,notice){
  let active=false,model,modelPromise,stream,lastTime,token=0
- const base=import.meta.env.BASE_URL
+ const base=assetBase
  const readCompressed=async path=>{
   if(!globalThis.DecompressionStream)throw new Error('gzip unsupported')
-  const response=await fetch(path+'.gz')
-  if(!response.ok||!response.body)throw new Error('asset download failed: '+response.status)
-  return new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+  const url=path+'.gz'
+  await warming.get(url)
+  const bytes=await compressedBytes(url)
+  return new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
  }
  const loadModel=()=>{
   if(model)return Promise.resolve(model)
+  gestureRequested=true
   if(!modelPromise)modelPromise=(async()=>{
    const {HandLandmarker,FilesetResolver}=await import('@mediapipe/tasks-vision')
    const wasm=await FilesetResolver.forVisionTasks(base+'wasm')
