@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-pages/
+supabase/.temp/
 .gifts/
 .env*
 *.sqlite*

@@ -1,11 +1,12 @@
 import QRCode from 'qrcode'
+import {cloud,upload,download,remove} from './cloud.js'
 import './share.css'
 const $=s=>document.querySelector(s)
 const modal=$('#share'),feedback=$('#feedback'),publish=$('#publish')
 const api='/api/gifts',store='noel.gifts.v1'
 let current,busy=false
 const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
-export const staticSite=import.meta.env.MODE==='pages'
+export const staticSite=import.meta.env.MODE==='pages'&&!cloud
 const link=item=>location.origin+import.meta.env.BASE_URL+(item.wish?'#wish='+item.wish:'#gift='+item.id+'.'+item.key)
 if(staticSite){
  $('#mine').hidden=true
@@ -57,8 +58,11 @@ $('#removeGift').onclick=async()=>{
  if(!confirm('删除后，链接和二维码将立即失效。已保存的副本无法撤回。确定删除？'))return
  const item=current
  try{
-  const response=await fetch(api+'/'+item.id,{method:'DELETE',headers:{Authorization:'Bearer '+item.token}})
-  if(![204,404].includes(response.status))throw Error()
+  if(cloud)await remove(item)
+  else{
+   const response=await fetch(api+'/'+item.id,{method:'DELETE',headers:{Authorization:'Bearer '+item.token}})
+   if(![204,404].includes(response.status))throw Error()
+  }
   save(list().filter(i=>i.id!==item.id))
   library();feedback.textContent='礼物已移除'
  }catch{feedback.textContent='删除未确认，请检查网络后重试。'}
@@ -136,12 +140,18 @@ export function prepare(data){
    const raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12))
    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt'])
    const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain)
-   const res=await fetch(api,{method:'POST',body:new Blob([iv,cipher],{type:'application/octet-stream'}),signal:AbortSignal.timeout(60000)})
-   if(!res.ok){feedback.textContent=({429:'制作太快，请一分钟后再试。',507:'空间已满，请稍后再试。',413:'照片太大，请减少照片。'})[res.status]||'暂时无法保存，请稍后再试。';return}
-   const item={...await res.json(),key:encode(raw),name:data.name}
+   const body=new Blob([iv,cipher],{type:'application/octet-stream'})
+   let record
+   if(cloud)record=await upload(body)
+   else{
+    const res=await fetch(api,{method:'POST',body,signal:AbortSignal.timeout(60000)})
+    if(!res.ok){feedback.textContent=({429:'制作太快，请一分钟后再试。',507:'空间已满，请稍后再试。',413:'照片太大，请减少照片。'})[res.status]||'暂时无法保存，请稍后再试。';return}
+    record=await res.json()
+   }
+   const item={...record,key:encode(raw),name:data.name}
    try{save([item,...list()])}catch{await sent(item);feedback.textContent='浏览器无法保存管理记录，请勿关闭此页面。';return}
    await sent(item)
-  }catch{feedback.textContent='保存失败，请检查网络和浏览器存储权限后重试。'}
+  }catch(e){feedback.textContent=({too_large:'礼物超过 8 MB，请减少照片。',slow_down:'制作人数较多，请稍后重试。',quota_full:'空间已满，请稍后再试。'})[e.message]||'保存失败，请检查网络和浏览器存储权限后重试。'}
   finally{busy=false;publish.disabled=false;$('#localPreview').disabled=false}
  }
 }
@@ -158,10 +168,14 @@ export async function receive(){
  }
  const m=/^#gift=([a-f0-9]{32})\.([\w-]{43})$/.exec(location.hash)
  if(!m)throw Error()
- const res=await fetch(api+'/'+m[1],{cache:'no-store'})
- if(res.status===404)throw Error('gone')
- if(!res.ok)throw Error()
- const bytes=new Uint8Array(await res.arrayBuffer())
+ let bytes
+ if(cloud)bytes=await download(m[1])
+ else{
+  const res=await fetch(api+'/'+m[1],{cache:'no-store'})
+  if(res.status===404)throw Error('gone')
+  if(!res.ok)throw Error()
+  bytes=new Uint8Array(await res.arrayBuffer())
+ }
  const raw=Uint8Array.from(atob(m[2].replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
