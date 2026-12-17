@@ -1,0 +1,37 @@
+#actions #choices #pray{cursor:pointer;border-color:#e3b466;background:linear-gradient(#492815,#241008)}
+#ritual{position:fixed;inset:0;z-index:4;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;text-align:center;padding:max(2.6dvh,env(safe-area-inset-top)) 0 max(2dvh,env(safe-area-inset-bottom));background:radial-gradient(ellipse,#34180066,transparent 68%);animation:lightIn .5s both}
+#oracle{align-self:center;min-height:12dvh;display:grid;align-content:center;gap:10px;max-width:96vw}
+#oracle h2{margin:0;font:clamp(21px,min(6.6vw,5dvh),56px)/1.2 var(--ink);color:#ffe3a1;text-shadow:0 0 16px #ff9d21ab;overflow-wrap:anywhere;animation:lightIn .55s both}
+#oracle p{margin:0;font-size:clamp(12px,3.35vw,16px);color:#f9d091;letter-spacing:.04em;animation:lightIn .55s both}
+#mandala{align-self:stretch;width:100%;position:relative;min-height:0;pointer-events:none}
+#mandala canvas{position:absolute;overflow:visible}
+#devotion{display:grid;justify-items:center;gap:10px;transition:opacity .45s}
+#devotion div:last-child{display:flex;gap:24px}
+#devotion div button{font-size:14px;padding:6px 10px;color:#ffd691}
+#bow{border-radius:40px;padding:13px 35px;font-weight:600;background:linear-gradient(120deg,#fff0be,#ffbb4d);box-shadow:0 0 25px #ff9e223d;color:#4c2107}
+#count{color:#ffd384;letter-spacing:2px;font-size:15px}
+body.praying #surprise{opacity:0;transition:opacity .45s}
+#ritual{animation:none;background:none}
+#mandala #doll{position:fixed;will-change:transform}
+#mandala #doll:before{animation:groundFade .68s ease-out both}
+@keyframes groundFade{to{opacity:0}}
+#mandala:before{content:"";position:fixed;inset:0;pointer-events:none;background:conic-gradient(from 145deg at 50% -22%,transparent 8deg,#ffcd6917 22deg,#ffe89f38 32deg,#fff3cb40 35deg,#ffe89f38 38deg,#ffcd6917 48deg,transparent 62deg);mask-image:linear-gradient(black,transparent 80%);animation:lightIn 1.8s both}
+#oracle,#devotion{position:relative;z-index:1}
+body.praying #surprise #actions{pointer-events:none}
+body.praying output{bottom:30%}
+@keyframes lightIn{from{opacity:0}to{opacity:1}}
+@media(max-height:530px) and (orientation:landscape){#ritual{grid-template-columns:60% 40%;grid-template-rows:1fr auto;align-items:center}#mandala{grid-column:1;grid-row:1/3}#oracle{grid-column:2;grid-row:1}#devotion{grid-column:2;grid-row:2}}
+#devotion,#verdict{grid-area:3/1}
+#verdict{position:relative;z-index:2;align-self:center;display:grid;justify-items:center;gap:14px;animation:lightIn .65s both}
+#punchline{font:clamp(17px,min(4.8vw,3.3dvh),32px)/1.45 var(--ink);white-space:pre-line;color:#ffeab7;text-shadow:0 0 14px #f6a1358c}
+.answers{display:flex;justify-content:center;gap:12px}
+.answers button{padding:12px 24px;border:1px solid #faca7c90;border-radius:40px;background:#221408;animation:lightIn .45s both}
+#studyNow{background:linear-gradient(115deg,#ffe9b4,#f0bd69);color:#401c04;font-weight:600}
+#ritual.farewell #verdict .answers{order:0}
+#ritual.farewell #punchline{order:1;margin-top:4px}
+#oracle.rolling h2{font:700 clamp(34px,7dvh,80px)/1 Arial,"Helvetica Neue",system-ui,sans-serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:.02em}
+#oracle.rolling p{letter-spacing:.2em}
+#mandala.ascend:before{background:conic-gradient(from 145deg at 50% -22%,transparent 6deg,#ffbb4840 25deg,#fff5bd91 35deg,#ffbb4840 45deg,transparent 64deg);animation:shaft 6s both}
+@keyframes shaft{0%{opacity:0}30%,80%{opacity:1}100%{opacity:.35}}
+#ritual.farewell #mandala:before{opacity:.3}
+@media(max-height:530px) and (orientation:landscape){#devotion,#verdict{grid-area:2/2}#verdict{gap:6px}.answers button{font-size:13px;padding:9px}.answers{flex-wrap:wrap}#punchline{font-size:15px}}

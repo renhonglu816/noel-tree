@@ -1,0 +1,76 @@
+export function classify(p,aspect=1){
+ const dist=(a,b)=>Math.hypot((p[a].x-p[b].x)*aspect,p[a].y-p[b].y)
+ const palm=Math.max(dist(0,9),dist(5,17),.001)
+ const extended=[8,12,16,20].map(i=>dist(0,i)>dist(0,i-2)+.15*palm && dist(i,i-3)>.5*palm)
+ if(dist(4,8)<.32*palm && extended.slice(1).filter(Boolean).length>=2)return 'ok'
+ const count=extended.filter(Boolean).length
+ return count>=3?'open':count===0?'fist':'wait'
+}
+export function tracker(video,status,gesture,notice){
+ let active=false,model,stream,lastTime,token=0
+ const stop=()=>{
+ active=false;token++;stream?.getTracks().forEach(t=>t.stop())
+ video.srcObject=null;video.parentNode.hidden=true;status(false)
+ }
+ return async function toggle(){
+ if(active)return stop()
+ if(!navigator.mediaDevices?.getUserMedia)return notice('请通过 HTTPS 或 localhost 开启摄像头')
+ active=true;status(true);const id=++token
+ const label=video.nextElementSibling
+ try{
+ const incoming=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})
+ if(id!==token)return incoming.getTracks().forEach(t=>t.stop())
+ stream=incoming;video.srcObject=stream;video.parentNode.hidden=false;label.textContent='加载手势识别…'
+ stream.getVideoTracks()[0].onended=()=>{if(id===token)stop()}
+ video.play().catch(()=>{})
+ const timeout=setTimeout(()=>{
+ if(token===id&&video.readyState<2){stop();notice('未收到画面，请检查摄像头后重试')}
+ },12000)
+ if(!model){
+ const {HandLandmarker,FilesetResolver}=await import('@mediapipe/tasks-vision')
+ model=await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(import.meta.env.BASE_URL+'wasm'),{
+ baseOptions:{modelAssetPath:import.meta.env.BASE_URL+'hand.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1,minTrackingConfidence:.5,minHandDetectionConfidence:.55})
+ }
+ let prior='',stable='',count=0,at=0,absent=0,guideStep=0,palmOrigin=null
+ const prompts=['第 1 步 · 请握拳','第 2 步 · 张开手掌','第 3 步 · 移动手掌','第 4 步 · 比出 OK','手势指引完成']
+ const nextStep=()=>{guideStep++;palmOrigin=null;label.textContent=prompts[guideStep]}
+ label.textContent=prompts[0]
+ const detect=()=>{
+ if(id!==token)return
+ try{
+ const now=performance.now()
+ if(video.readyState<2&&now-at>15000&&at!==0){stop();notice('摄像头画面中断');return}
+ if(video.readyState>=2&&now-at>48&&lastTime!==video.currentTime){
+ if(!at)clearTimeout(timeout)
+ lastTime=video.currentTime;at=now
+ const hands=model.detectForVideo(video,now).landmarks
+ const p=hands[0]
+ let pose=p?classify(p,video.videoWidth/video.videoHeight):'wait'
+ if(pose!==prior){prior=pose;count=0}
+ count++
+ if(pose==='wait'){
+ if(++absent>7){stable='';palmOrigin=null}
+ }else{
+ absent=0
+ if(count>=3){
+ if(guideStep===0&&pose==='fist')nextStep()
+ else if(guideStep===1&&pose==='open')nextStep()
+ else if(guideStep===2){
+ if(pose==='open'){
+ if(!palmOrigin)palmOrigin={x:p[9].x,y:p[9].y}
+ else if(Math.hypot(p[9].x-palmOrigin.x,p[9].y-palmOrigin.y)>.12)nextStep()
+ }else palmOrigin=null
+ }else if(guideStep===3&&pose==='ok')nextStep()
+ if(stable!==pose||pose==='open')gesture(pose,p[9])
+ stable=pose
+ }
+ }
+ }
+ requestAnimationFrame(detect)
+ }catch(e){console.error(e);stop();notice('识别暂停，请重新开启手势')}
+ }
+ detect()
+ }catch(e){if(id!==token)return
+ console.warn(e);stop();notice(e.name==='NotAllowedError'?'未获摄像头权限，可点击树身体验':e.name==='NotFoundError'?'未找到摄像头，可点击树身体验':'摄像头或模型未就绪，请重试')}
+ }
+}

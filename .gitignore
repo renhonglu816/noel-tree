@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-pages/
+.gifts/
+.env*
+*.sqlite*
+/.agents/
+/skills-lock.json
+/*.jpg
+/*.png
+!/内裤奶娃-定制效果图01.png
+/*.zip
+/项目规划.md
+/check*.mjs
+!/check-share.mjs

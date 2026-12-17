@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>有人为你点亮了一棵圣诞树</title><meta name="description" content="戴上耳机，拆开属于你的圣诞礼物。"><meta name="referrer" content="no-referrer"><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="mascotEdge" clipPathUnits="objectBoundingBox">
+<path transform="scale(.0009765625 .00065104167)" d="M503 31 C410 34 336 113 322 214 C311 315 311 354 261 400 C151 510 91 591 90 665 Q84 735 165 835 Q169 868 192 880 L185 914 Q179 926 194 943 C178 1072 243 1183 277 1330 C238 1372 212 1397 226 1421 Q237 1434 260 1427 Q280 1441 314 1431 Q359 1444 391 1419 Q420 1412 402 1345 Q420 1216 464 1092 Q495 1095 528 1090 Q559 1180 584 1343 Q564 1398 591 1415 Q607 1439 661 1432 Q702 1440 722 1428 Q754 1434 765 1413 Q764 1375 717 1332 C749 1185 821 1077 810 940 Q821 914 809 881 Q843 854 842 823 C960 660 890 558 744 396 C682 327 696 265 678 184 Q642 33 503 31Z"/>
+</clipPath></defs></svg>
+<header><div class="brand"><i data-lucide="tree-pine"></i>Merry Christmas</div><nav>
+<button id="sound" title="播放音乐" aria-label="播放音乐"><i data-lucide="music-2"></i></button>
+<button id="full" title="全屏" aria-label="全屏"><i data-lucide="maximize"></i></button></nav></header>
+<main>
+<div id="name"><span>致 小奶蛙</span>
+<svg viewBox="0 0 260 32"><path d="M5 26 Q65 3 161 17 T242 10 C239 -3 225 3 239 17 C259 6 253 -3 242 10"/></svg></div>
+<section id="stage" aria-label="点击散开或凝聚，拖动旋转"><div id="space"></div><div id="photos"></div><button id="gifts" aria-label="开启礼物"><img src="/gifts.png" draggable="false"><b>小奶蛙亲启</b><span>✦ 开启礼物 <i aria-hidden="true">›</i></span></button></section>
+<p id="letter">去年你说，南方的冬天少了一场雪。
+今年，我把它藏在这棵树里了。</p>
+</main>
+<footer>
+<button id="customize"><i data-lucide="pencil"></i>专属定制</button>
+<button id="camera"><i data-lucide="video"></i>开启手势</button>
+<button id="toggle"><i data-lucide="sparkles"></i>散开粒子</button>
+</footer>
+<input id="files" type="file" multiple accept="image/*" hidden>
+<aside hidden><video playsinline muted autoplay></video><small>第 1 步 · 请握拳</small></aside>
+<output role="status"></output>
+<dialog id="editor" aria-labelledby="customTitle"><button class="close" aria-label="关闭">×</button>
+<div id="customProgress">第 1 步 / 共 4 步</div><h2 id="customTitle">填写对方姓名</h2>
+<form id="customForm">
+<section class="custom-step" data-step="0"><label>对方姓名<input id="who" maxlength="10" required placeholder="例如：小奶蛙"></label><button type="button" id="resumeShare" hidden>分享当前定制</button><button type="button" id="mine">我制作的礼物</button></section>
+<section class="custom-step" data-step="1" hidden><p>选择要挂在圣诞树上的照片，可一次上传多张。</p><button id="pickPhotos" type="button">选择照片</button><p id="photoCount">当前使用示例照片</p></section>
+<section class="custom-step" data-step="2" hidden><p>选择一张清晰的正面人脸照片。</p><div class="portrait" id="preview"></div><small id="faceHint">拖动照片对齐脸部，滑动调整大小</small><input id="faceScale" type="range" min="1" max="7" step=".01" value="1" aria-label="人脸缩放"><button id="choose" type="button">选择人脸照片</button></section>
+<section class="custom-step" data-step="3" hidden><label>变身后的文字（可选）<textarea id="joke" maxlength="36" rows="2"></textarea></label><label>最后的一句祝福语<textarea id="blessing" maxlength="80" rows="3" placeholder="例如：圣诞快乐，期末也要照顾好自己。" required></textarea></label></section>
+<div class="custom-nav"><button id="customBack" type="button" hidden>上一步</button><button id="customNext" type="button">下一步</button><button id="customFinish" type="submit" hidden>预览与分享</button></div>
+</form></dialog>
+<dialog id="share" aria-labelledby="shareTitle">
+<button class="close" aria-label="关闭分享">×</button>
+<div class="eyebrow">✦　MERRY CHRISTMAS　✦</div>
+<h2 id="shareTitle"></h2>
+<div id="prepare">
+<p>照片和文字会加密保存 30 天。任何拿到链接或二维码的人都能查看和转发，请只发给信任的人。</p>
+<label><input type="checkbox" id="permission">我已取得照片中本人对使用照片、制作趣味形象和分享的同意。</label>
+<button class="gold" id="publish">免费生成分享链接</button>
+<button id="localPreview">先在本机预览</button>
+</div>
+<div id="sent" hidden>
+<img id="poster" alt="带有礼物二维码的圣诞海报">
+<p id="expiry"></p>
+<input readonly id="url" aria-label="礼物链接">
+<button class="gold" id="copy">复制礼物链接</button>
+<div class="pair"><a id="download" download="圣诞礼物.png">保存海报</a><button id="native">分享</button><button id="removeGift">删除礼物</button></div>
+</div>
+<div id="collection" hidden></div>
+<p role="status" id="feedback"></p>
+</dialog>
+<div id="surprise" hidden><div id="doll"><img alt="定制奶娃"><div class="portrait"></div></div>
+<h1 id="caption"></h1>
+<div id="actions" inert>
+<div id="choices"><button id="study">已经在复习</button><button id="pray">不想复习</button></div>
+<div id="tools"><button id="again">再玩一次</button><button class="custom-link"><i data-lucide="pencil"></i>专属定制</button></div></div></div>
+<section id="reward" hidden><h2>真是乖宝宝</h2><div class="reward-links"><button id="backToDoll">返回</button><button class="custom-link"><i data-lucide="pencil"></i>专属定制</button></div></section>
+<input type="file" id="faceFile" accept="image/*" hidden>
+<div id="zoom" hidden><button class="custom-link"><i data-lucide="pencil"></i>专属定制</button><button class="close" aria-label="关闭照片">×</button><button id="prev" aria-label="上一张">‹</button><div></div><button id="next" aria-label="下一张">›</button></div>
+<section id="ritual" hidden>
+<button class="custom-link"><i data-lucide="pencil"></i>专属定制</button>
+<div id="oracle" aria-live="polite"></div>
+<div id="mandala"></div>
+<div id="devotion">
+<div id="count"></div>
+<button id="bow">电子磕头，功德 +1</button>
+<div><button id="leave">返回</button></div>
+</div>
+<div id="verdict" hidden><div id="punchline"></div><div class="answers"><button id="repeat">继续祈福</button><button id="studyNow">我去复习了</button></div></div>
+</section>
+<script type="module" src="/main.js"></script></body></html>
+ 

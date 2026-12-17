@@ -1,0 +1,10 @@
+*
+!package*.json
+!index.html
+!*.js
+!*.css
+!server.mjs
+!api.mjs
+!*.png
+!public/
+!public/**
