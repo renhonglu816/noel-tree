@@ -45,7 +45,8 @@ export function tracker(video,status,gesture,notice){
   if(!globalThis.DecompressionStream)throw new Error('gzip unsupported')
   const url=path+'.gz'
   await warming.get(url)
-  const bytes=await compressedBytes(url)
+  const bytes=new Uint8Array(await compressedBytes(url))
+  if(bytes[0]!==0x1f||bytes[1]!==0x8b)return bytes
   return new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
  }
  const loadModel=()=>{
@@ -55,16 +56,18 @@ export function tracker(video,status,gesture,notice){
    const {HandLandmarker,FilesetResolver}=await import('@mediapipe/tasks-vision')
    const wasm=await FilesetResolver.forVisionTasks(base+'wasm')
    const settings={runningMode:'VIDEO',numHands:1,minTrackingConfidence:.5,minHandDetectionConfidence:.55}
+   let compressedStage='download'
    try{
     const [binary,modelBytes]=await Promise.all([
      readCompressed(wasm.wasmBinaryPath),readCompressed(base+'hand.task')])
+    compressedStage='initialize'
     const wasmUrl=URL.createObjectURL(new Blob([binary],{type:'application/wasm'}))
     try{
      model=await HandLandmarker.createFromOptions({...wasm,wasmBinaryPath:wasmUrl},{
       ...settings,baseOptions:{modelAssetBuffer:modelBytes,delegate:'CPU'}})
     }finally{URL.revokeObjectURL(wasmUrl)}
    }catch(error){
-    console.warn('Compressed hand model unavailable; trying original files',error)
+    console.warn('Compressed hand model unavailable at '+compressedStage+'; trying original files',error)
     model=await HandLandmarker.createFromOptions(wasm,{
      ...settings,baseOptions:{modelAssetPath:base+'hand.task',delegate:'CPU'}})
    }
@@ -81,14 +84,14 @@ export function tracker(video,status,gesture,notice){
  if(!navigator.mediaDevices?.getUserMedia)return notice('请通过 HTTPS 或 localhost 开启摄像头')
  active=true;status(true);const id=++token
  document.body.classList.add('loading-gesture')
- // Begin the download while the browser asks for camera permission.
  const ready=loadModel().then(value=>({value}),error=>({error}))
  const label=video.nextElementSibling
+ video.parentNode.hidden=false;label.textContent='正在打开摄像头…'
  let phase='camera'
  try{
  const incoming=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})
  if(id!==token)return incoming.getTracks().forEach(t=>t.stop())
- stream=incoming;video.srcObject=stream;video.parentNode.hidden=false;label.textContent='加载手势识别…'
+ stream=incoming;video.srcObject=stream;label.textContent='摄像头已开启 · 加载手势识别…'
  stream.getVideoTracks()[0].onended=()=>{if(id===token)stop()}
  video.play().catch(()=>{})
  const timeout=setTimeout(()=>{
@@ -97,6 +100,13 @@ export function tracker(video,status,gesture,notice){
  phase='model'
  const result=await ready
  if(result.error)throw result.error
+ if(id!==token)return
+ if(video.readyState<2)await new Promise(resolve=>{
+  const done=()=>{video.removeEventListener('loadeddata',done);resolve()}
+  video.addEventListener('loadeddata',done,{once:true})
+  if(video.readyState>=2)done()
+  else setTimeout(done,12000)
+ })
  if(id!==token)return
  document.body.classList.remove('loading-gesture')
  let prior='',stable='',count=0,at=0,absent=0,guideStep=0,palmOrigin=null
