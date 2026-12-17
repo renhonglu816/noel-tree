@@ -68,27 +68,30 @@ $('#removeGift').onclick=async()=>{
  }catch{feedback.textContent='删除未确认，请检查网络后重试。'}
 }
 async function poster(url){
+ const template=new Image()
+ template.src=import.meta.env.BASE_URL+'share-poster-template.png'
+ await template.decode()
  const c=document.createElement('canvas'),g=c.getContext('2d')
- c.width=720;c.height=1000
- const bg=g.createRadialGradient(360,340,0,360,350,550)
- bg.addColorStop(0,'#4b2912');bg.addColorStop(1,'#090504')
- g.fillStyle=bg;g.fillRect(0,0,720,1000)
- g.strokeStyle='#b88748';g.strokeRect(22,22,676,956)
- g.textAlign='center';g.fillStyle='#ffe6af'
- g.font='italic 44px Georgia';g.fillText('Merry Christmas',360,102)
- g.font='34px serif';g.fillText('有人为你点亮了一棵圣诞树',360,164)
- for(let i=0;i<1300;i++){
-  const y=Math.sqrt(Math.random()),x=(Math.random()-.5)*y
-  g.fillStyle=['#d6ac58','#ffeab2','#116445','#d43322','#ffae31'][i%5]
-  g.shadowBlur=i%3?4:14;g.shadowColor='#ffad41'
-  g.beginPath();g.arc(360+x*350,248+y*303,1+Math.random()*5,0,7);g.fill()
+ c.width=template.naturalWidth;c.height=template.naturalHeight
+ g.drawImage(template,0,0)
+ // Replace the sample recipient while retaining the gold divider on either side.
+ g.fillStyle='#000'
+ g.fillRect(338,105,265,58)
+ g.textAlign='center'
+ g.textBaseline='middle'
+ const name='致 '+(current?.name||'你')
+ g.font='46px "Ma Shan Zheng",serif'
+ while(g.measureText(name).width>250&&parseInt(g.font)>20){
+  g.font=(parseInt(g.font)-2)+'px "Ma Shan Zheng",serif'
  }
- g.font='62px serif';g.fillStyle='#ffe6af';g.fillText('★',360,263)
+ g.shadowColor='#e8a047';g.shadowBlur=12
+ g.fillStyle='#ffe2a0'
+ g.fillText(name,470,136)
  g.shadowBlur=0
- const qr=await QRCode.toCanvas(url,{width:300,margin:4,errorCorrectionLevel:'M'})
- g.drawImage(qr,210,592)
- g.font='26px sans-serif';g.fillText(local?'本机测试 · 未公开发布':'长按识别二维码，拆开礼物',360,947)
- return c.toDataURL()
+ const qr=await QRCode.toCanvas(url,{width:260,margin:2,errorCorrectionLevel:'M',color:{dark:'#17120b',light:'#ffffff'}})
+ g.fillStyle='#fff';g.fillRect(335,1229,269,267)
+ g.drawImage(qr,340,1233,259,259)
+ return c.toDataURL('image/png')
 }
 async function sent(item){
  current=item
@@ -126,7 +129,7 @@ export function prepare(data){
  publish.onclick=async()=>{
   if(staticSite){
    const {name,message,joke}=data
-   return sent({wish:encode(new TextEncoder().encode(JSON.stringify({name,message,joke})))})
+   return sent({wish:encode(new TextEncoder().encode(JSON.stringify({name,message,joke}))),name})
   }
   if(!$('#permission').checked){feedback.textContent='请先确认照片使用授权。';return}
   if(!crypto.subtle){feedback.textContent='请通过 HTTPS 或本机地址打开。';return}
