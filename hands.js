@@ -8,13 +8,32 @@ export function classify(p,aspect=1){
 }
 export function tracker(video,status,gesture,notice){
  let active=false,model,modelPromise,stream,lastTime,token=0
+ const base=import.meta.env.BASE_URL
+ const readCompressed=async path=>{
+  if(!globalThis.DecompressionStream)throw new Error('gzip unsupported')
+  const response=await fetch(path+'.gz')
+  if(!response.ok||!response.body)throw new Error('asset download failed: '+response.status)
+  return new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+ }
  const loadModel=()=>{
   if(model)return Promise.resolve(model)
   if(!modelPromise)modelPromise=(async()=>{
    const {HandLandmarker,FilesetResolver}=await import('@mediapipe/tasks-vision')
-   const wasm=await FilesetResolver.forVisionTasks(import.meta.env.BASE_URL+'wasm')
-   model=await HandLandmarker.createFromOptions(wasm,{
-    baseOptions:{modelAssetPath:import.meta.env.BASE_URL+'hand.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1,minTrackingConfidence:.5,minHandDetectionConfidence:.55})
+   const wasm=await FilesetResolver.forVisionTasks(base+'wasm')
+   const settings={runningMode:'VIDEO',numHands:1,minTrackingConfidence:.5,minHandDetectionConfidence:.55}
+   try{
+    const [binary,modelBytes]=await Promise.all([
+     readCompressed(wasm.wasmBinaryPath),readCompressed(base+'hand.task')])
+    const wasmUrl=URL.createObjectURL(new Blob([binary],{type:'application/wasm'}))
+    try{
+     model=await HandLandmarker.createFromOptions({...wasm,wasmBinaryPath:wasmUrl},{
+      ...settings,baseOptions:{modelAssetBuffer:modelBytes,delegate:'CPU'}})
+    }finally{URL.revokeObjectURL(wasmUrl)}
+   }catch(error){
+    console.warn('Compressed hand model unavailable; trying original files',error)
+    model=await HandLandmarker.createFromOptions(wasm,{
+     ...settings,baseOptions:{modelAssetPath:base+'hand.task',delegate:'CPU'}})
+   }
    return model
   })().catch(error=>{modelPromise=null;throw error})
   return modelPromise
@@ -31,6 +50,7 @@ export function tracker(video,status,gesture,notice){
  // Begin the download while the browser asks for camera permission.
  const ready=loadModel().then(value=>({value}),error=>({error}))
  const label=video.nextElementSibling
+ let phase='camera'
  try{
  const incoming=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})
  if(id!==token)return incoming.getTracks().forEach(t=>t.stop())
@@ -40,6 +60,7 @@ export function tracker(video,status,gesture,notice){
  const timeout=setTimeout(()=>{
  if(token===id&&video.readyState<2){stop();notice('未收到画面，请检查摄像头后重试')}
  },12000)
+ phase='model'
  const result=await ready
  if(result.error)throw result.error
  if(id!==token)return
@@ -84,6 +105,6 @@ export function tracker(video,status,gesture,notice){
  }
  detect()
  }catch(e){if(id!==token)return
- console.warn(e);stop();notice(e.name==='NotAllowedError'?'未获摄像头权限，可点击树身体验':e.name==='NotFoundError'?'未找到摄像头，可点击树身体验':'摄像头或模型未就绪，请重试')}
+ console.warn(e);stop();notice(e.name==='NotAllowedError'?'未获摄像头权限，可点击树身体验':e.name==='NotFoundError'?'未找到摄像头，可点击树身体验':e.name==='NotReadableError'?'摄像头正被其他应用占用':phase==='model'?'手势模型加载失败，请检查网络后重试':'摄像头启动失败，请重试')}
  }
 }
