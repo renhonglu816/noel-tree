@@ -40,7 +40,7 @@ export function start(stage,photos){
  w=innerWidth;h=innerHeight;ratio=Math.min(devicePixelRatio,mobile?1.5:2,Math.sqrt(3500000/w/h))
  scale=Math.min(rect.height/2.64,w/2.23);cx=w/2;cy=rect.top+rect.height*.5
  gifts.style.setProperty('--w',scale*1.95+'px')
- gifts.style.bottom=(rect.height/2-1.30*scale)+'px'
+ gifts.style.bottom=Math.max(30,rect.height/2-1.30*scale)+'px'
  for(const g of [bg,ctx,fx]){
  g.canvas.width=w*ratio;g.canvas.height=h*ratio;g.setTransform(ratio,0,0,ratio,cx*ratio,cy*ratio)}
  camera.position.z=6;camera.fov=2*Math.atan(h/(12*scale))*180/PI;camera.aspect=w/h

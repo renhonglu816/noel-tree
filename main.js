@@ -25,7 +25,9 @@ function populate(){
  photos.replaceChildren()
  for(let i=0;i<Math.min(8,images.length||defaults.length);i++){
  const btn=document.createElement('button');btn.ariaLabel='查看照片 '+(i+1)
- btn.dataset.index=i;btn.append(photo(i));btn.onclick=()=>show(+btn.dataset.index);photos.append(btn)
+ const img=photo(i)
+ btn.dataset.index=i;btn.append(img);btn.onclick=()=>show(+btn.dataset.index);photos.append(btn)
+ img.decode().then(()=>{if(btn.isConnected)btn.dataset.ready='true'}).catch(()=>{})
  }
 }
 populate()
