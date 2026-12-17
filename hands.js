@@ -7,15 +7,29 @@ export function classify(p,aspect=1){
  return count>=3?'open':count===0?'fist':'wait'
 }
 export function tracker(video,status,gesture,notice){
- let active=false,model,stream,lastTime,token=0
+ let active=false,model,modelPromise,stream,lastTime,token=0
+ const loadModel=()=>{
+  if(model)return Promise.resolve(model)
+  if(!modelPromise)modelPromise=(async()=>{
+   const {HandLandmarker,FilesetResolver}=await import('@mediapipe/tasks-vision')
+   const wasm=await FilesetResolver.forVisionTasks(import.meta.env.BASE_URL+'wasm')
+   model=await HandLandmarker.createFromOptions(wasm,{
+    baseOptions:{modelAssetPath:import.meta.env.BASE_URL+'hand.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1,minTrackingConfidence:.5,minHandDetectionConfidence:.55})
+   return model
+  })().catch(error=>{modelPromise=null;throw error})
+  return modelPromise
+ }
  const stop=()=>{
  active=false;token++;stream?.getTracks().forEach(t=>t.stop())
- video.srcObject=null;video.parentNode.hidden=true;status(false)
+ video.srcObject=null;video.parentNode.hidden=true;document.body.classList.remove('loading-gesture');status(false)
  }
  return async function toggle(){
  if(active)return stop()
  if(!navigator.mediaDevices?.getUserMedia)return notice('请通过 HTTPS 或 localhost 开启摄像头')
  active=true;status(true);const id=++token
+ document.body.classList.add('loading-gesture')
+ // Begin the download while the browser asks for camera permission.
+ const ready=loadModel().then(value=>({value}),error=>({error}))
  const label=video.nextElementSibling
  try{
  const incoming=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})
@@ -26,11 +40,10 @@ export function tracker(video,status,gesture,notice){
  const timeout=setTimeout(()=>{
  if(token===id&&video.readyState<2){stop();notice('未收到画面，请检查摄像头后重试')}
  },12000)
- if(!model){
- const {HandLandmarker,FilesetResolver}=await import('@mediapipe/tasks-vision')
- model=await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(import.meta.env.BASE_URL+'wasm'),{
- baseOptions:{modelAssetPath:import.meta.env.BASE_URL+'hand.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1,minTrackingConfidence:.5,minHandDetectionConfidence:.55})
- }
+ const result=await ready
+ if(result.error)throw result.error
+ if(id!==token)return
+ document.body.classList.remove('loading-gesture')
  let prior='',stable='',count=0,at=0,absent=0,guideStep=0,palmOrigin=null
  const prompts=['第 1 步 · 请握拳','第 2 步 · 张开手掌','第 3 步 · 移动手掌','第 4 步 · 比出 OK','手势指引完成']
  const nextStep=()=>{guideStep++;palmOrigin=null;label.textContent=prompts[guideStep]}

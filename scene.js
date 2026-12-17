@@ -96,6 +96,7 @@ export function start(stage,photos){
  let last=0
  function frame(now){
  requestAnimationFrame(frame)
+ if(document.body.classList.contains('loading-gesture')&&now-last<95)return
  if(mobile&&now-last<29)return
  const dt=Math.min(.07,(now-last)/1000);last=now
  const damp=(old,target,speed)=>MathUtils.damp(old,target,speed,dt)
