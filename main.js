@@ -16,7 +16,7 @@ let timer
 function notice(message){
  $('output').textContent=message;clearTimeout(timer);timer=setTimeout(()=>$('output').textContent='',3200)
 }
-const defaults=Array.from({length:5},(_,i)=>import.meta.env.BASE_URL+'naiwa-'+(i+1)+'.jpg')
+const defaults=Array.from({length:5},(_,i)=>import.meta.env.BASE_URL+'naiwa-'+(i+1)+'.webp')
 let images=[],index=-1
 function photo(i){
  const img=new Image();img.src=images[i]??defaults[i];img.className='pic';img.alt='回忆照片 '+(i+1);img.draggable=false;return img

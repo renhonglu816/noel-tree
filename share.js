@@ -64,7 +64,7 @@ $('#removeGift').onclick=async()=>{
 }
 async function poster(url){
  const template=new Image()
- template.src=import.meta.env.BASE_URL+'share-poster-template.png'
+ template.src=import.meta.env.BASE_URL+'share-poster-template.webp'
  await template.decode()
  const c=document.createElement('canvas'),g=c.getContext('2d')
  c.width=template.naturalWidth;c.height=template.naturalHeight

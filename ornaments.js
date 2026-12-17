@@ -1,5 +1,5 @@
 const sheet=new Image()
-sheet.src=import.meta.env.BASE_URL+'dolls.png'
+sheet.src=import.meta.env.BASE_URL+'dolls.webp'
 const heads=[[315,112,62,78],[303,118,67,85],[317,129,66,86],[308,181,74,92]]
 // Project the ornaments onto successive rings of the cone, back to front.
 const layout=[

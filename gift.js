@@ -1,5 +1,5 @@
 import './gift.css'
-import dollURL from './内裤奶娃-定制效果图01.png'
+const dollURL=import.meta.env.BASE_URL+'doll.webp'
 const $=s=>document.querySelector(s)
 const doll=$('#doll'),model=$('#doll>img'),actions=$('#actions'),panel=$('#surprise')
 const preview=$('#preview'),slider=$('#faceScale'),file=$('#faceFile')

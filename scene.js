@@ -28,6 +28,8 @@ function stamp(type){
 }
 const stamps=Array.from({length:6},(_,i)=>stamp(i))
 export function start(stage,photos){
+ const mobile=matchMedia('(pointer: coarse), (max-width: 800px)').matches
+ const baseCount=mobile?2800:4700,glitterCount=mobile?1300:2550,spiralCount=mobile?2300:4900
  const box=document.querySelector('#space'),gifts=document.querySelector('#gifts')
  const make=()=>{const c=document.createElement('canvas');box.append(c);return c.getContext('2d')}
  const bg=make(),ctx=make(),fx=make(),camera=new PerspectiveCamera(30,1,.1,50)
@@ -35,7 +37,7 @@ export function start(stage,photos){
  const state={open:false,x:0,y:0,zoom:false}
  function size(){
  const rect=stage.getBoundingClientRect()
- w=innerWidth;h=innerHeight;ratio=Math.min(devicePixelRatio,2,Math.sqrt(3500000/w/h))
+ w=innerWidth;h=innerHeight;ratio=Math.min(devicePixelRatio,mobile?1.5:2,Math.sqrt(3500000/w/h))
  scale=Math.min(rect.height/2.64,w/2.23);cx=w/2;cy=rect.top+rect.height*.5
  gifts.style.setProperty('--w',scale*1.95+'px')
  gifts.style.bottom=(rect.height/2-1.30*scale)+'px'
@@ -54,7 +56,7 @@ export function start(stage,photos){
  particles.push(p);batches[type].push(p)
  }
  const cone=(t,a,r)=>vec(sin(a)*r,.96-1.96*t,cos(a)*r)
- for(let i=0;i<4700;i++){
+ for(let i=0;i<baseCount;i++){
  const t=sqrt(rand()),a=rand()*tau,r=(.028+t*.848)*(.68+rand()*.32),k=rand()
  const type=k<.31?0:k<.60?1:k<.84?2:3
  const d=type===3?.012+pow(rand(),3)*.108:.019+pow(rand(),3)*.079
@@ -64,17 +66,17 @@ export function start(stage,photos){
  const t=sqrt((i+.4)/155),a=i*2.4
  particle(cone(t,a,t*.85+.043),i%3,(.065+.075*rand())*(.55+.52*t))
  }
- for(let i=0;i<2550;i++){
+ for(let i=0;i<glitterCount;i++){
  const t=rand(),a=rand()*tau
  particle(cone(t,a,(.03+t*.87)*(.94+rand()*.25)),i%11?3:4,.006+rand()**4*.044)
  }
  // Helical double edge, filled in with glitter
- for(let i=0;i<4900;i++){
- const t=.105+.86*i/4900,a=-tau*4.48*t+1.6,v=i%3===0?1:i%3===1?-1:rand()*2-1
+ for(let i=0;i<spiralCount;i++){
+ const t=.105+.86*i/spiralCount,a=-tau*4.48*t+1.6,v=i%3===0?1:i%3===1?-1:rand()*2-1
  const p=cone(t,a,.112+t*.90);p.y+=.022*v
  particle(p,3,i%3===2?.029:.019)
  }
- const dust=Array.from({length:460},(_,i)=>[rand(),rand(),rand(),i<32?5:i<48?4:3])
+ const dust=Array.from({length:mobile?220:460},(_,i)=>[rand(),rand(),rand(),i<32?5:i<48?4:3])
  const rot=new Matrix4(),euler=new Euler()
  function draw(g,type,x,y,d){g.drawImage(stamps[type],x-d/2,y-d/2,d,d)}
  function glow(g,x,y,r,c){
@@ -94,6 +96,7 @@ export function start(stage,photos){
  let last=0
  function frame(now){
  requestAnimationFrame(frame)
+ if(mobile&&now-last<29)return
  const dt=Math.min(.07,(now-last)/1000);last=now
  const damp=(old,target,speed)=>MathUtils.damp(old,target,speed,dt)
  const t=now*.001
@@ -144,7 +147,7 @@ export function start(stage,photos){
  }
  fx.save()
  fx.globalCompositeOperation='lighter'
- for(let j=0;j<4700;j+=9){
+ for(let j=0;j<baseCount;j+=9){
  const p=particles[j],{x,y,z}=p.current
  if(z<0)continue
  const s=scale*6/(6-z),pulse=.5+.5*sin(t*2+p.phase)
@@ -186,7 +189,7 @@ export function start(stage,photos){
  state.drawPhoto?.(dt,cx,cy,cards)
  }
  requestAnimationFrame(frame)
- if(navigator.gpu)import('./gpu.js').then(m=>m.build(camera,batches,stamps,ctx.canvas)).then(r=>{gpu=r;size()}).catch(console.warn)
+ if(!mobile&&navigator.gpu)import('./gpu.js').then(m=>m.build(camera,batches,stamps,ctx.canvas)).then(r=>{gpu=r;size()}).catch(console.warn)
  return state
 }
 import {drawOrnaments} from './ornaments.js'
