@@ -45,11 +45,6 @@ function library(){
 }
 $('#mine').onclick=library
 $('#localPreview').onclick=()=>modal.close()
-$('#native').hidden=!navigator.share||local
-$('#native').onclick=async()=>{
- try{await navigator.share({title:document.title,text:'戴上耳机，拆开你的圣诞礼物。',url:link(current)})}
- catch(e){if(e.name!=='AbortError')feedback.textContent='请复制链接后发给朋友。'}
-}
 $('#copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(link(current));feedback.textContent=local?'已复制本机测试链接，外部设备无法打开。':'链接已复制，去微信粘贴给朋友吧。'}
  catch{$('#url').select();feedback.textContent='请长按上方链接复制。'}
