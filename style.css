@@ -1,6 +1,7 @@
-@import '@fontsource/ma-shan-zheng';
-@import '@fontsource/great-vibes';
-*{box-sizing:border-box}body{margin:0;background:black;color:#ffe7b8;height:100dvh;overflow:hidden;font:15px system-ui;user-select:none;--ink:"Ma Shan Zheng",KaiTi,serif;--bottom:max(18px,env(safe-area-inset-bottom))}
+@font-face{font-family:"Ma Shan Home";src:url('/fonts/ma-shan-home.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Ma Shan UI";src:url('/fonts/ma-shan-ui.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Great Vibes";src:url('/fonts/great-vibes-header.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:black;color:#ffe7b8;height:100dvh;overflow:hidden;font:15px system-ui;user-select:none;--ink:"Ma Shan Home","Ma Shan UI",KaiTi,serif;--bottom:max(18px,env(safe-area-inset-bottom))}
 button{color:inherit;cursor:pointer;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:9px;font:inherit;padding:0;transition:.3s;-webkit-tap-highlight-color:transparent}
 button:hover{filter:brightness(1.25);text-shadow:0 0 12px #ffa735}button:active{scale:.96}button svg,.brand svg{width:19px;height:19px;stroke-width:1.65}
 header,footer,nav,.brand{display:flex;align-items:center}header{position:absolute;top:26px;left:3%;right:3%;justify-content:space-between;pointer-events:none;z-index:4}nav{gap:12px;pointer-events:auto}.brand{font:32px "Great Vibes";gap:12px;color:#ffdc96;text-shadow:0 0 15px #ffad304d}.brand svg{width:29px;height:34px;stroke-width:1.3}
